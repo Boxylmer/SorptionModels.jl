@@ -71,7 +71,7 @@ function write_analysis(analysis::PartialImmobilizationModel, workbook::XLSX.XLS
     end
     write_vector_of_maybe_measurements(wrp, wcp + 1, analysis.pressures_mpa)
     write_vector_of_maybe_measurements(wrp, wcp + 3, predict_concentration(analysis.model, analysis.pressures_mpa))
-    write_maybe_measurement(wrp, wcp + 5, analysis.permeabilities_barrer)
+    write_vector_of_maybe_measurements(wrp, wcp + 5, analysis.permeabilities_barrer)
     write_maybe_measurement(wrp, wcp + 7, analysis.langmuir_mode_diffusivity)
     write_maybe_measurement(wrp, wcp + 9, analysis.henry_mode_diffusivity)
     write_maybe_measurement(wrp, wcp + 11, analysis.f)

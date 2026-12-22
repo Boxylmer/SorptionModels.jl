@@ -158,6 +158,12 @@ precision = 5
         @test round(gmfitting_2.a; digits = 5) == round(9.807243268027493; digits = 5)
         
 
+        # exact GAB data should give back its parameters, including shapes that used to end up at negative ones
+        for (cp, k, a) in ((30.0, 0.5, 15.0), (35.0, 0.8, 5.0), (10.0, 0.7, 40.0)), exact_acts in (0.05:0.1:0.85, 0.08:0.1:0.58)
+            exact = fit_gab_model(collect(exact_acts), a_predict_concentration(GABModel(cp, k, a), collect(exact_acts)))
+            @test [exact.cp, exact.k, exact.a] ≈ [cp, k, a] rtol=1e-3
+        end
+
         # test fitting with JackKnife uncertainty_method
         gmfitting_3 = fit_gab_model(acts_2, concs_2; uncertainty_method=:JackKnife)
         @test gmfitting_3.cp.err ≈ 0.4973664635441895
@@ -1099,6 +1105,7 @@ precision = 5
         pressures_mpa = [0.298, 0.637, 0.974]
         result = PartialImmobilizationModel(model, pressures_mpa, permeabilities)
         write_analysis(result, path)
+        @test vec(SorptionModels.XLSX.readxlsx(path)[2]["F2:F4"]) == permeabilities
 
         # Zimm-Lundberg
         path = joinpath(results_folder, "Zimm-Lundberg Analysis.xlsx")
