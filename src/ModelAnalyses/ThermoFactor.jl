@@ -139,6 +139,6 @@ function ThermodynamicFactorAnalysis(
     α = [thermodynamic_factor(model, pressures[i], ρ_pol, mw_pen, z[i]) for i in eachindex(pressures)]
     concs = [predict_concentration(model, pressure) for pressure in pressures]
     lnw = [log(ccpen_per_ccpol_to_mass_fractions(conc, ρ_pol, [mw_pen])[2]) for conc in concs]
-    lna = log.(pressures ./ 1 * MembraneBase.MPA_PER_ATM)
+    lna = log.(pressures ./ MembraneBase.MPA_PER_ATM)  # ideal gas, relative to 1 atm
     return ThermodynamicFactorAnalysis(pressures, concs, lna, lnw, α)
 end

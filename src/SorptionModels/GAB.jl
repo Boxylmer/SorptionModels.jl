@@ -95,6 +95,32 @@ function MembraneBase.rss(gm::GABModel, activities::AbstractVector, concentratio
     throw(ErrorException("The isotherm given has more than one component, this function only works for pure isotherms")) 
 end
 
+_is_physical_gab(params) = all(p -> isfinite(p) && p > 0, params)
+
+"""
+Newton's method can end up at negative parameters, even if the data follows GAB exactly. Search again from several starting points, 
+using the logarithms of the parameters to keep them positive. The `original` parameters are kept unless something fits better.
+"""
+function _retry_gab_fit(target, original, concentrations)
+    best, best_error = original, target(original)
+    log_target = log_params -> target(exp.(log_params))
+    largest = maximum(strip_measurement_to_value(concentrations))
+    if !(largest > 0) return original end
+    for cp in (0.3, 1.0) .* largest, k in (0.2, 0.5, 0.8), a in (1.0, 10.0, 50.0)
+        params = try
+            exp.(Optim.minimizer(Optim.optimize(log_target, log.([cp, k, a]), Newton(); autodiff = :forward)))
+        catch e
+            e isa InterruptException && rethrow()
+            continue  # this start diverged
+        end
+        error = target(params)
+        if _is_physical_gab(params) && (error < best_error || !isfinite(best_error))
+            best, best_error = params, error
+        end
+    end
+    return best
+end
+
 function fit_gab_model(activities::AbstractVector, concentrations::AbstractVector; 
     uncertainty_method=nothing, 
     apply_weights=false, 
@@ -130,7 +156,7 @@ function fit_gab_model(activities::AbstractVector, concentrations::AbstractVecto
 
 
     # fit_params = _uncondition_gab_guess(Optim.minimizer(res))
-    fit_params = Optim.minimizer(res)
+    fit_params = _is_physical_gab(Optim.minimizer(res)) ? Optim.minimizer(res) : _retry_gab_fit(target, Optim.minimizer(res), applied_concs)
 
     # todo this can be made much more readable by moving corresponding_uncertainties and uncertain_parameters out of the ifs and introducing dummy values in the else case.
     if uncertainty_method == :JackKnife
