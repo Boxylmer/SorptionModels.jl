@@ -126,7 +126,7 @@ function write_analysis(analysis::VantHoffDualModeAnalysis, workbook::XLSX.XLSXF
         else
             used_pressures = partial_pressures(analysis.given_isotherms[idx]; component=1)
         end
-        write_vector_of_maybe_measurements(wrp, wcp, fugacities(analysis.given_isotherms[idx]; component=1))
+        write_vector_of_maybe_measurements(wrp, wcp, used_pressures)
         write_vector_of_maybe_measurements(wrp, wcp + 2, concentration(analysis.given_isotherms[idx]; component=1))
         write_vector_of_maybe_measurements(wrp, wcp + 4, strip_measurement_to_value(predict_concentration(analysis.standalone_models[idx], used_pressures)))
         write_vector_of_maybe_measurements(wrp, wcp + 5, strip_measurement_to_value(predict_concentration(analysis.initial_models[idx], used_pressures)))

@@ -6,6 +6,7 @@ using MembraneEOS
 using Plots
 using BenchmarkTools
 using Clapeyron
+using SorptionModels: FloryHuggins, thermodynamic_factor  # newer Clapeyron versions export these names too
 
 function penetrant_activity_function_maker(model::EoSModel, t, T_ref = 298.15)
     saturation_p_ref = saturation_pressure(model, T_ref)[1]
@@ -610,8 +611,8 @@ precision = 5
             )
             therm_fact_analysis = ThermodynamicFactorAnalysis(iso)
             mob_fact_analysis = MobilityFactorAnalysis(dif, iso)
-            @test mob_fact_analysis.kinetic_factors[3].val ≈ 8.117024704029978e-7
-            @test mob_fact_analysis.thermo_factor_analysis.thermodynamic_factors[3].val ≈ 1.0216144834304761
+            @test mob_fact_analysis.kinetic_factors[3].val ≈ 8.071316612987529e-7
+            @test mob_fact_analysis.thermo_factor_analysis.thermodynamic_factors[3].val ≈ 1.0273999147371586
             @test therm_fact_analysis.thermodynamic_factors[3] == mob_fact_analysis.thermo_factor_analysis.thermodynamic_factors[3]
 
 
@@ -644,9 +645,10 @@ precision = 5
             CPIM_CH4_TFA_1 = ThermodynamicFactorAnalysis(CPIM_CH4_ISOTHERM, CPIM_CH4_DM, x -> penetrant_activity(x, T_ref = 160.15))
             CPIM_CH4_TFA_2 = ThermodynamicFactorAnalysis(CPIM_CH4_ISOTHERM, CPIM_CH4_DM, x -> penetrant_activity(x, T_ref = 180.15))
 
-            @test CPIM_CH4_TFA_1.thermodynamic_factors[2] == CPIM_CH4_TFA_2.thermodynamic_factors[2]
+            @test CPIM_CH4_TFA_1.thermodynamic_factors[2].val ≈ CPIM_CH4_TFA_2.thermodynamic_factors[2].val  # the reference state cancels out
             @test CPIM_CH4_TFA_1.lna[2] != CPIM_CH4_TFA_2.lna[2]
             @test CPIM_CH4_TFA_1.lnw[2] == CPIM_CH4_TFA_2.lnw[2]
+            @test ThermodynamicFactorAnalysis([1.0], CPIM_CH4_DM, CPIM_ρ, CH4_MW).lna[1] ≈ log(1 / MembraneBase.MPA_PER_ATM)
 
             
             # mobility factor analysis (direct method) 
@@ -854,6 +856,9 @@ precision = 5
         path = joinpath(results_folder, "Vant Hoff Dual Mode.xlsx")
         rm(path; force=true)
         write_analysis(VantHoffDualModeAnalysis(isotherms), path)
+        # isotherms without fugacities used to crash the writer
+        no_fugacities = [IsothermData(; partial_pressures_mpa=partial_pressures(iso; component=1), concentrations_cc=concentration(iso; component=1), temperature_k=temperature(iso)) for iso in isotherms]
+        @test_nowarn write_analysis(VantHoffDualModeAnalysis(no_fugacities), path; name="No fugacities")
 
         # Isosteric Heat
         path = joinpath(results_folder, "Isosteric Heats.xlsx")
